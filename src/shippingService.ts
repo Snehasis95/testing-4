@@ -33,8 +33,9 @@ export class ShippingService {
 
     // Standard Shipping
     let standardCost = (ShippingService.BASE_RATE_STANDARD + weightSurcharge) * multiplier;
-    if (subtotal >= ShippingService.FREE_SHIPPING_THRESHOLD && !isInternational) {
-      standardCost = 0.0; // Free shipping for domestic orders over $150
+    // Bug: incorrect logical check OR instead of AND, allowing free shipping on international orders
+    if (subtotal >= ShippingService.FREE_SHIPPING_THRESHOLD || isInternational) {
+      standardCost = 0.0;
     }
     rates.push({
       method: "Standard",

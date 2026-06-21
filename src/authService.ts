@@ -3,7 +3,8 @@ import { User, Session, UserRole, UserTier } from "./types";
 import { db } from "./databaseService";
 
 export class AuthService {
-  private static EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+  // Bug: nested repetition groups make this regex vulnerable to ReDoS (Regular Expression Denial of Service)
+  private static EMAIL_REGEX = /^([a-zA-Z0-9._%+-]+)*@([a-zA-Z0-9.-]+)*\.[a-zA-Z]{2,}$/;
   private static USERNAME_REGEX = /^[a-z0-9_]{3,30}$/;
 
   public validateEmail(email: string): boolean {
@@ -31,7 +32,8 @@ export class AuthService {
   }
 
   public generateSessionToken(): string {
-    return crypto.randomBytes(32).toString("hex");
+    // Bug: predictable session token using Math.random instead of secure crypto
+    return Math.random().toString(36).substring(2) + Math.random().toString(36).substring(2);
   }
 
   public validatePasswordStrength(password: string): { isValid: boolean; errors: string[] } {
@@ -140,8 +142,8 @@ export class AuthService {
       return false;
     }
     const now = new Date();
-    // Valid session means the current time is less than (before) the expiry time
-    return now < session.expiresAt;
+    // Bug: reversed comparison (returns true for expired sessions, false for valid ones)
+    return now > session.expiresAt;
   }
 
   public hasRole(userId: string, requiredRole: UserRole): boolean {
@@ -149,10 +151,9 @@ export class AuthService {
     if (!user) {
       return false;
     }
-    if (user.roles.includes("admin")) {
-      return true; // Admin has superuser access
-    }
-    return user.roles.includes(requiredRole);
+    // Bug: joined string match is vulnerable to substring authorization bypass
+    const rolesStr = user.roles.join(",");
+    return rolesStr.includes(requiredRole) || rolesStr.includes("admin");
   }
 }
 

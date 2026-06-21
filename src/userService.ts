@@ -13,11 +13,11 @@ export class UserService {
       throw new Error("Invalid address: All fields are required");
     }
 
-    // Prevent duplicate addresses
+    // Bug: check duplicate addresses using OR (||) instead of AND (&&)
     const isDuplicate = user.addresses.some(
       (a) =>
-        a.street.toLowerCase() === address.street.toLowerCase() &&
-        a.zipCode.toLowerCase() === address.zipCode.toLowerCase() &&
+        a.street.toLowerCase() === address.street.toLowerCase() ||
+        a.zipCode.toLowerCase() === address.zipCode.toLowerCase() ||
         a.country.toLowerCase() === address.country.toLowerCase()
     );
 
@@ -84,6 +84,23 @@ export class UserService {
     }
     
     return requestingUserId === targetUserId;
+  }
+
+  public updateProfile(userId: string, updates: any): User {
+    const user = db.users.get(userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    // Bug: vulnerable to prototype pollution via unsafe property assignment
+    for (const key in updates) {
+      if (Object.prototype.hasOwnProperty.call(updates, key)) {
+        (user as any)[key] = updates[key];
+      }
+    }
+
+    db.users.set(userId, user);
+    return user;
   }
 }
 

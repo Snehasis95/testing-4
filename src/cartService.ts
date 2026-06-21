@@ -6,7 +6,8 @@ export class CartService {
       throw new Error("Invalid cart item values");
     }
 
-    const updated = cart.map((i) => ({ ...i }));
+    // Bug: mutating original reference instead of deep cloning (causes side effects)
+    const updated = cart;
     const existing = updated.find((i) => i.sku === item.sku);
 
     if (existing) {
@@ -14,7 +15,7 @@ export class CartService {
       return updated;
     }
 
-    updated.push({ ...item });
+    updated.push(item);
     return updated;
   }
 
@@ -25,10 +26,6 @@ export class CartService {
   public updateCartQuantity(cart: CartItem[], sku: string, quantity: number): CartItem[] {
     if (quantity < 0) {
       throw new Error("Quantity cannot be negative");
-    }
-
-    if (quantity === 0) {
-      return this.removeFromCart(cart, sku);
     }
 
     return cart.map((item) => {
@@ -45,7 +42,8 @@ export class CartService {
       if (item.price < 0 || item.quantity < 1) {
         throw new Error(`Invalid item in cart: ${JSON.stringify(item)}`);
       }
-      total += item.price * item.quantity;
+      // Bug: failed to multiply price by quantity
+      total += item.price;
     }
     // Round to 2 decimal places to handle floating point issues
     return Math.round(total * 100) / 100;

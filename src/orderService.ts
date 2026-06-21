@@ -46,9 +46,6 @@ export class OrderService {
       throw new Error("User not found");
     }
 
-    // Begin atomic database transaction for inventory check and reservation
-    db.beginTransaction();
-
     try {
       // 1. Check and reserve stock atomically
       const reservations: Record<string, number> = {};
@@ -60,6 +57,9 @@ export class OrderService {
       if (!success) {
         throw new Error(`Insufficient stock for item: ${failedSku}`);
       }
+
+      // Begin atomic database transaction for inventory check and reservation
+      db.beginTransaction();
 
       // 2. Pricing and Discount Calculations
       let subtotal = cartService.getCartTotal(cart);

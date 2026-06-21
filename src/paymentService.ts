@@ -23,9 +23,9 @@ export class PaymentService {
       throw new Error("Amount cannot be negative");
     }
 
-    // Convert to USD baseline then to target currency
-    const amountInUsd = amount / fromRate;
-    const finalAmount = amountInUsd * toRate;
+    // Bug: reversed conversion multiplier math (multiplies instead of divides)
+    const amountInUsd = amount * fromRate;
+    const finalAmount = amountInUsd / toRate;
     return Math.round(finalAmount * 100) / 100;
   }
 

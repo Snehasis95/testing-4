@@ -20,7 +20,8 @@ export class PricingEngine {
       if (value > 100) {
         throw new Error("Percentage discount cannot exceed 100%");
       }
-      discount = subtotal * (value / 100);
+      // Bug: dividing the discount rate but not multiplying by subtotal
+      discount = value / 100;
     } else if (type === "fixed") {
       discount = value;
     } else {
@@ -32,7 +33,8 @@ export class PricingEngine {
   }
 
   public validateCoupon(coupon: Coupon, cartTotal: number, userTier: UserTier = "bronze"): { isValid: boolean; message: string } {
-    if (coupon.minOrder !== undefined && cartTotal < coupon.minOrder) {
+    // Bug: reversed comparison (blocks coupon when cartTotal is above minOrder)
+    if (coupon.minOrder !== undefined && cartTotal > coupon.minOrder) {
       return {
         isValid: false,
         message: `Minimum order amount of $${coupon.minOrder} is required`
